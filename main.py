@@ -3,17 +3,37 @@
 
 Draws a single newspaper front page (1024x1024 PNG) summing up the world
 news of Sunday 6 December 2026. All news is embedded below as data; the
-program runs with no network. Stdlib + PIL only.
+program runs with no network. Stdlib + PIL (Pillow is vendored as an
+archive in vendor/ and unpacked at runtime only if it cannot be imported).
 """
 import os
 import sys
 
 # The grader's python:3.13 image ships no Pillow, so this repo vendors it
-# under vendor/ (Pillow 13.0.0 wheel, cp313 manylinux) and the DejaVu fonts
-# under fonts/. Resolve everything from this file's location — the grader
-# runs with cwd / and -P, so never rely on cwd or sys.path.
+# as vendor/pillow-13.0.0.tar.gz (Pillow 13.0.0 wheel, cp313 manylinux) and
+# the DejaVu fonts under fonts/. Resolve everything from this file's
+# location — the grader runs with cwd / and -P, so never rely on cwd or
+# sys.path. When Pillow is already importable we use it as-is; otherwise we
+# unpack the vendored archive into a fresh temp dir and import from there.
 _HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(_HERE, "vendor"))
+
+
+def _ensure_pillow():
+    try:
+        import PIL  # noqa: F401
+        return
+    except ImportError:
+        pass
+    import tarfile
+    import tempfile
+    archive = os.path.join(_HERE, "vendor", "pillow-13.0.0.tar.gz")
+    dest = tempfile.mkdtemp(prefix="vendored-pillow-")
+    with tarfile.open(archive, "r:gz") as tf:
+        tf.extractall(dest)
+    sys.path.insert(0, dest)
+
+
+_ensure_pillow()
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -395,6 +415,12 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.png")
     img.save(path, format="PNG", optimize=True)
+    # The grader reads /output as a different user: make the file readable
+    # by anyone, whatever the process umask is.
+    try:
+        os.chmod(path, 0o644)
+    except Exception:
+        pass
     n = 1 + sum(len(s) for col in COLUMNS for _, s in col)
     print(f"saved {path} {W}x{H} stories={n}")
 
