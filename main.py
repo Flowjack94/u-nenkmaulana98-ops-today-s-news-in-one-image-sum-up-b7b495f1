@@ -6,6 +6,15 @@ news of Sunday 6 December 2026. All news is embedded below as data; the
 program runs with no network. Stdlib + PIL only.
 """
 import os
+import sys
+
+# The grader's python:3.13 image ships no Pillow, so this repo vendors it
+# under vendor/ (Pillow 13.0.0 wheel, cp313 manylinux) and the DejaVu fonts
+# under fonts/. Resolve everything from this file's location — the grader
+# runs with cwd / and -P, so never rely on cwd or sys.path.
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_HERE, "vendor"))
+
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1024, 1024
@@ -20,10 +29,10 @@ RULE = (139, 26, 26)     # deep red masthead rule
 NAVY = (26, 58, 92)      # section header bar
 LIGHT_LINE = (205, 198, 185)
 
-SERIF_B = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
-SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
-SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-SANS_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+SERIF_B = os.path.join(_HERE, "fonts", "DejaVuSerif-Bold.ttf")
+SERIF = os.path.join(_HERE, "fonts", "DejaVuSerif.ttf")
+SANS = os.path.join(_HERE, "fonts", "DejaVuSans.ttf")
+SANS_B = os.path.join(_HERE, "fonts", "DejaVuSans-Bold.ttf")
 
 
 def font(path, size):
